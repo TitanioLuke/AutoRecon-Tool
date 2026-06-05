@@ -21,25 +21,29 @@ def main():
         help="Output directory for generated reports"
     )
 
-    parser.add_argument(
+    mode_group = parser.add_mutually_exclusive_group()
+
+    mode_group.add_argument(
         "--passive-only",
         action="store_true",
         help="Run only passive reconnaissance modules"
     )
 
-    parser.add_argument(
+    mode_group.add_argument(
         "--active-only",
         action="store_true",
         help="Run only active scanning modules"
     )
 
-    parser.add_argument(
+    profile_group = parser.add_mutually_exclusive_group()
+
+    profile_group.add_argument(
         "--fast",
         action="store_true",
         help="Run a faster scan profile"
     )
 
-    parser.add_argument(
+    profile_group.add_argument(
         "--full",
         action="store_true",
         help="Run a more complete scan profile"
