@@ -2,8 +2,10 @@ import argparse
 import sys
 
 from rich.console import Console
+from rich.table import Table
 
 from core.target import validate_target
+from modules.nmap_scan import run_nmap_scan
 
 console = Console()
 
@@ -108,6 +110,60 @@ def main():
         console.print("[yellow]Browser auto-open: Disabled[/yellow]")
     else:
         console.print("[green]Browser auto-open: Enabled[/green]")
+
+    # --- Nmap scan ---
+    run_active = not args.passive_only and target_info.active_scan_allowed
+
+    if not run_active:
+        if args.passive_only:
+            console.print("\n[yellow]Skipping Nmap scan (passive-only mode).[/yellow]")
+        else:
+            console.print("\n[yellow]Skipping Nmap scan (active scan not allowed for this target type).[/yellow]")
+            console.print("[yellow]Use --passive-only or switch to a private/lab target.[/yellow]")
+    else:
+        if args.fast:
+            profile = "fast"
+        elif args.full:
+            profile = "full"
+        else:
+            profile = "normal"
+
+        console.print(f"\n[bold green]Running Nmap scan[/bold green] (profile: {profile})...")
+
+        try:
+            nmap_result = run_nmap_scan(target_info, profile=profile)
+
+            console.print(f"[green]Scan complete.[/green] XML: {nmap_result.xml_path}")
+            console.print(f"[green]Results saved.[/green] JSON: {nmap_result.json_path}")
+
+            for host in nmap_result.hosts:
+                console.print(f"\n[bold]Host:[/bold] {host.address}"
+                               + (f" ({host.hostname})" if host.hostname else "")
+                               + f"  [state: {host.state}]")
+                if host.os_match:
+                    console.print(f"  OS: {host.os_match}")
+
+                if host.services:
+                    table = Table(show_header=True, header_style="bold magenta")
+                    table.add_column("Port", style="cyan", width=8)
+                    table.add_column("Proto", width=6)
+                    table.add_column("Service", width=14)
+                    table.add_column("Product / Version")
+
+                    for svc in host.services:
+                        version_str = " ".join(filter(None, [svc.product, svc.version, svc.extrainfo]))
+                        table.add_row(str(svc.port), svc.protocol, svc.service, version_str)
+
+                    console.print(table)
+                else:
+                    console.print("  [yellow]No open ports found.[/yellow]")
+
+        except EnvironmentError as e:
+            console.print(f"[bold red]Error:[/bold red] {e}")
+            sys.exit(1)
+        except RuntimeError as e:
+            console.print(f"[bold red]Nmap error:[/bold red] {e}")
+            sys.exit(1)
 
 
 if __name__ == "__main__":
