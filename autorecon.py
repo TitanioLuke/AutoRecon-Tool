@@ -6,6 +6,7 @@ from rich.table import Table
 
 from core.target import validate_target
 from modules.nmap_scan import run_nmap_scan
+from modules.report_generator import generate_report
 
 console = Console()
 
@@ -164,6 +165,20 @@ def main():
         except RuntimeError as e:
             console.print(f"[bold red]Nmap error:[/bold red] {e}")
             sys.exit(1)
+
+    # --- Report generation ---
+    console.print("\n[bold green]Generating HTML report...[/bold green]")
+    try:
+        nmap_result = locals().get("nmap_result")
+        report_path = generate_report(
+            target_info,
+            nmap_result=nmap_result,
+            output_dir=args.output,
+            open_browser=not args.no_browser,
+        )
+        console.print(f"[green]Report saved:[/green] {report_path}")
+    except Exception as e:
+        console.print(f"[bold red]Report error:[/bold red] {e}")
 
 
 if __name__ == "__main__":

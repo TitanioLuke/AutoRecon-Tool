@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoRecon SEGRED — {{ target.hostname }}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      line-height: 1.6;
+    }
+
+    header {
+      background: #161b22;
+      border-bottom: 2px solid #30363d;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.4rem; color: #58a6ff; }
+    header span { color: #8b949e; font-size: 0.9rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-private  { background: #1f6feb33; color: #58a6ff; border: 1px solid #1f6feb; }
+    .badge-public   { background: #da363333; color: #f85149; border: 1px solid #da3633; }
+    .badge-domain   { background: #2ea04333; color: #3fb950; border: 1px solid #2ea043; }
+    .badge-url      { background: #d2992033; color: #e3b341; border: 1px solid #d29920; }
+
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    section { margin-bottom: 2rem; }
+    h2 {
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #8b949e;
+      border-bottom: 1px solid #30363d;
+      padding-bottom: .4rem;
+      margin-bottom: 1rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: .75rem;
+    }
+    .info-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: .9rem 1.1rem;
+    }
+    .info-card .label { font-size: .75rem; color: #8b949e; text-transform: uppercase; letter-spacing: .06em; }
+    .info-card .value { font-size: 1rem; color: #e6edf3; margin-top: .2rem; font-weight: 500; }
+
+    .notes { list-style: none; }
+    .notes li {
+      background: #1c2128;
+      border-left: 3px solid #d29920;
+      padding: .5rem 1rem;
+      margin-bottom: .4rem;
+      border-radius: 0 6px 6px 0;
+      font-size: .9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+    thead th {
+      background: #161b22;
+      color: #8b949e;
+      text-align: left;
+      padding: .6rem .9rem;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      border-bottom: 2px solid #30363d;
+    }
+    tbody tr { border-bottom: 1px solid #21262d; }
+    tbody tr:hover { background: #1c2128; }
+    tbody td { padding: .55rem .9rem; }
+    .port   { color: #58a6ff; font-weight: 600; font-family: monospace; }
+    .proto  { color: #8b949e; }
+    .svc    { color: #3fb950; }
+    .ver    { color: #c9d1d9; font-size: .85rem; }
+
+    .tag-yes { color: #3fb950; font-weight: 600; }
+    .tag-no  { color: #f85149; font-weight: 600; }
+
+    .cmd-block {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: .7rem 1rem;
+      font-family: monospace;
+      font-size: .85rem;
+      color: #79c0ff;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .no-data {
+      color: #8b949e;
+      font-style: italic;
+      padding: .5rem 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: #30363d;
+      font-size: .8rem;
+      border-top: 1px solid #21262d;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AutoRecon SEGRED</h1>
+  <span>Reconnaissance Report</span>
+  <span style="margin-left:auto; color:#8b949e;">Generated: {{ generated_at }}</span>
+</header>
+
+<main>
+
+  <!-- Target Summary -->
+  <section>
+    <h2>Target</h2>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="label">Original Target</div>
+        <div class="value">{{ target.original_target }}</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Hostname</div>
+        <div class="value">{{ target.hostname }}</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Target Type</div>
+        <div class="value">
+          {% if target.target_type == "private_ip" %}
+            <span class="badge badge-private">{{ target.target_type }}</span>
+          {% elif target.target_type == "public_ip" %}
+            <span class="badge badge-public">{{ target.target_type }}</span>
+          {% elif target.target_type == "domain" %}
+            <span class="badge badge-domain">{{ target.target_type }}</span>
+          {% else %}
+            <span class="badge badge-url">{{ target.target_type }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="label">Active Scan Allowed</div>
+        <div class="value">
+          {% if target.active_scan_allowed %}
+            <span class="tag-yes">Yes</span>
+          {% else %}
+            <span class="tag-no">No</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="label">Passive Recon Recommended</div>
+        <div class="value">
+          {% if target.passive_recon_recommended %}
+            <span class="tag-yes">Yes</span>
+          {% else %}
+            <span class="tag-no">No</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if target.notes %}
+    <ul class="notes" style="margin-top:.9rem;">
+      {% for note in target.notes %}
+      <li>{{ note }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <!-- Nmap Results -->
+  {% if nmap %}
+  <section>
+    <h2>Nmap Scan</h2>
+
+    <div class="info-grid" style="margin-bottom:1rem;">
+      <div class="info-card">
+        <div class="label">Profile</div>
+        <div class="value">{{ nmap.scan_profile }}</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Scan Time</div>
+        <div class="value">{{ nmap.scan_time }}</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Hosts Found</div>
+        <div class="value">{{ nmap.hosts | length }}</div>
+      </div>
+    </div>
+
+    <div class="cmd-block">{{ nmap.command }}</div>
+
+    {% for host in nmap.hosts %}
+    <div style="margin-top:1.4rem;">
+      <p style="color:#e6edf3; margin-bottom:.6rem;">
+        <strong>Host:</strong> {{ host.address }}
+        {% if host.hostname %} <span style="color:#8b949e;">({{ host.hostname }})</span>{% endif %}
+        &nbsp;—&nbsp;
+        <span style="color:{% if host.state == 'up' %}#3fb950{% else %}#f85149{% endif %};">{{ host.state }}</span>
+        {% if host.os_match %}&nbsp;—&nbsp;<span style="color:#e3b341;">{{ host.os_match }}</span>{% endif %}
+      </p>
+
+      {% if host.services %}
+      <table>
+        <thead>
+          <tr>
+            <th>Port</th>
+            <th>Proto</th>
+            <th>Service</th>
+            <th>Product / Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for svc in host.services %}
+          <tr>
+            <td class="port">{{ svc.port }}</td>
+            <td class="proto">{{ svc.protocol }}</td>
+            <td class="svc">{{ svc.service }}</td>
+            <td class="ver">{{ [svc.product, svc.version, svc.extrainfo] | select | join(' ') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="no-data">No open ports found.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section>
+    <h2>Nmap Scan</h2>
+    <p class="no-data">Nmap scan was not executed for this target.</p>
+  </section>
+  {% endif %}
+
+</main>
+
+<footer>AutoRecon SEGRED &mdash; Academic Pentest Reconnaissance Framework &mdash; {{ generated_at }}</footer>
+
+</body>
+</html>
