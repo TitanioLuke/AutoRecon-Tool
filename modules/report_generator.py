@@ -6,9 +6,11 @@ from typing import Optional
 from jinja2 import Environment, FileSystemLoader
 
 from core.target import TargetInfo
+from modules.cve_lookup import CVELookupResult
 from modules.dir_enum import DirEnumResult
 from modules.nmap_scan import NmapResult
 from modules.passive_recon import PassiveReconResult
+from modules.risk_score import RiskScore
 from modules.web_detect import WebDetectResult
 
 TEMPLATE_DIR = Path(__file__).parent.parent / "reports" / "templates"
@@ -21,6 +23,8 @@ def generate_report(
     passive_result: Optional[PassiveReconResult] = None,
     web_result: Optional[WebDetectResult] = None,
     dir_result: Optional[DirEnumResult] = None,
+    cve_result: Optional[CVELookupResult] = None,
+    risk_result: Optional[RiskScore] = None,
     output_dir: str = "reports/output",
     open_browser: bool = True,
 ) -> str:
@@ -39,6 +43,8 @@ def generate_report(
         passive=passive_result.model_dump() if passive_result else None,
         web=web_result.model_dump() if web_result else None,
         dir=dir_result.model_dump() if dir_result else None,
+        cve=cve_result.model_dump() if cve_result else None,
+        risk=risk_result.model_dump() if risk_result else None,
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     )
 

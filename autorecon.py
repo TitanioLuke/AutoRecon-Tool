@@ -5,10 +5,12 @@ from rich.console import Console
 from rich.table import Table
 
 from core.target import validate_target
+from modules.cve_lookup import run_cve_lookup
 from modules.dir_enum import run_dir_enum
 from modules.nmap_scan import run_nmap_scan
 from modules.passive_recon import run_passive_recon
 from modules.report_generator import generate_report
+from modules.risk_score import calculate_risk
 from modules.web_detect import run_web_detect
 
 console = Console()
@@ -247,16 +249,46 @@ def main():
         except Exception as e:
             console.print(f"[yellow]Dir enum warning:[/yellow] {e}")
 
+    # --- CVE lookup ---
+    cve_result = None
+    nmap_result = locals().get("nmap_result")
+    if nmap_result and not args.no_cve:
+        console.print("\n[bold green]Running CVE lookup...[/bold green]")
+        try:
+            cve_result = run_cve_lookup(nmap_result)
+            console.print(f"  Services checked: {cve_result.services_checked}")
+            console.print(f"  CVEs found: {cve_result.total_cves}")
+            for sc in cve_result.service_cves:
+                console.print(f"\n  [bold]{sc.product} {sc.version}[/bold] (port {sc.port}):")
+                for cve in sc.cves:
+                    color = {"CRITICAL": "red", "HIGH": "yellow", "MEDIUM": "blue"}.get(cve.severity, "white")
+                    score_str = f"CVSS {cve.cvss_score}" if cve.cvss_score else "no score"
+                    console.print(f"    [{color}]{cve.cve_id}[/{color}] [{score_str}] {cve.severity}")
+        except Exception as e:
+            console.print(f"[yellow]CVE lookup warning:[/yellow] {e}")
+
+    # --- Risk scoring ---
+    risk_result = None
+    try:
+        risk_result = calculate_risk(nmap_result, cve_result)
+        color = {"CRITICAL": "bold red", "HIGH": "yellow", "MEDIUM": "blue", "LOW": "green"}.get(risk_result.level, "white")
+        console.print(f"\n[bold]Risk Score:[/bold] [{color}]{risk_result.score}/10 — {risk_result.level}[/{color}]")
+        for factor in risk_result.factors:
+            console.print(f"  • {factor}")
+    except Exception as e:
+        console.print(f"[yellow]Risk score warning:[/yellow] {e}")
+
     # --- Report generation ---
     console.print("\n[bold green]Generating HTML report...[/bold green]")
     try:
-        nmap_result = locals().get("nmap_result")
         report_path = generate_report(
             target_info,
             nmap_result=nmap_result,
             passive_result=passive_result,
             web_result=web_result,
             dir_result=dir_result,
+            cve_result=cve_result,
+            risk_result=risk_result,
             output_dir=args.output,
             open_browser=not args.no_browser,
         )
