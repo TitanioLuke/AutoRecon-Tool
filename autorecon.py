@@ -5,9 +5,11 @@ from rich.console import Console
 from rich.table import Table
 
 from core.target import validate_target
+from modules.dir_enum import run_dir_enum
 from modules.nmap_scan import run_nmap_scan
 from modules.passive_recon import run_passive_recon
 from modules.report_generator import generate_report
+from modules.web_detect import run_web_detect
 
 console = Console()
 
@@ -204,6 +206,47 @@ def main():
             console.print(f"[bold red]Nmap error:[/bold red] {e}")
             sys.exit(1)
 
+    # --- Web detection ---
+    web_result = None
+    if not args.passive_only:
+        console.print("\n[bold green]Running web detection...[/bold green]")
+        try:
+            web_result = run_web_detect(target_info)
+            if web_result:
+                console.print(f"  URL:         {web_result.url}  [{web_result.status_code}]")
+                if web_result.title:
+                    console.print(f"  Title:       {web_result.title}")
+                if web_result.server:
+                    console.print(f"  Server:      {web_result.server}")
+                if web_result.redirect_url:
+                    console.print(f"  Redirect:    {web_result.redirect_url}")
+                if web_result.technologies:
+                    names = ", ".join(t.name for t in web_result.technologies)
+                    console.print(f"  Technologies: {names}")
+            else:
+                console.print("  [yellow]No web service found.[/yellow]")
+        except Exception as e:
+            console.print(f"[yellow]Web detect warning:[/yellow] {e}")
+
+    # --- Directory enumeration ---
+    dir_result = None
+    if run_active:
+        console.print("\n[bold green]Running directory enumeration...[/bold green]")
+        try:
+            dir_result = run_dir_enum(target_info)
+            console.print(f"  Checked {dir_result.checked} paths — found {len(dir_result.found)}")
+            if dir_result.found:
+                table = Table(show_header=True, header_style="bold magenta")
+                table.add_column("Path", style="cyan")
+                table.add_column("Status", width=8)
+                table.add_column("Size", width=10)
+                table.add_column("Redirect")
+                for r in dir_result.found:
+                    table.add_row(r.path, str(r.status_code), str(r.size), r.redirect_to or "")
+                console.print(table)
+        except Exception as e:
+            console.print(f"[yellow]Dir enum warning:[/yellow] {e}")
+
     # --- Report generation ---
     console.print("\n[bold green]Generating HTML report...[/bold green]")
     try:
@@ -212,6 +255,8 @@ def main():
             target_info,
             nmap_result=nmap_result,
             passive_result=passive_result,
+            web_result=web_result,
+            dir_result=dir_result,
             output_dir=args.output,
             open_browser=not args.no_browser,
         )

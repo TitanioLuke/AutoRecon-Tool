@@ -296,6 +296,100 @@
   </section>
   {% endif %}
 
+  <!-- Web Detection -->
+  {% if web %}
+  <section>
+    <h2>Web Detection</h2>
+    <div class="info-grid" style="margin-bottom:1rem;">
+      <div class="info-card">
+        <div class="label">URL</div>
+        <div class="value" style="font-family:monospace; font-size:.9rem;">{{ web.url }}</div>
+      </div>
+      <div class="info-card">
+        <div class="label">Status Code</div>
+        <div class="value" style="color:{% if web.status_code == 200 %}#3fb950{% elif web.status_code < 400 %}#e3b341{% else %}#f85149{% endif %};">{{ web.status_code }}</div>
+      </div>
+      {% if web.title %}
+      <div class="info-card">
+        <div class="label">Page Title</div>
+        <div class="value">{{ web.title }}</div>
+      </div>
+      {% endif %}
+      {% if web.server %}
+      <div class="info-card">
+        <div class="label">Server</div>
+        <div class="value" style="font-family:monospace;">{{ web.server }}</div>
+      </div>
+      {% endif %}
+      {% if web.redirect_url %}
+      <div class="info-card">
+        <div class="label">Redirected To</div>
+        <div class="value" style="font-family:monospace; font-size:.85rem;">{{ web.redirect_url }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if web.technologies %}
+    <p style="color:#8b949e; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.6rem;">Technologies Detected</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Technology</th>
+          <th>Version</th>
+          <th>Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tech in web.technologies %}
+        <tr>
+          <td style="color:#e3b341; font-weight:600;">{{ tech.name }}</td>
+          <td style="color:#8b949e;">{{ tech.version or "—" }}</td>
+          <td style="font-family:monospace; font-size:.8rem; color:#8b949e;">{{ tech.evidence }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <!-- Directory Enumeration -->
+  {% if dir %}
+  <section>
+    <h2>Directory Enumeration</h2>
+    <p style="color:#8b949e; font-size:.85rem; margin-bottom:.8rem;">
+      Checked <strong style="color:#e6edf3;">{{ dir.checked }}</strong> paths on
+      <code style="color:#79c0ff;">{{ dir.base_url }}</code> —
+      found <strong style="color:{% if dir.found %}#3fb950{% else %}#8b949e{% endif %};">{{ dir.found | length }}</strong>
+    </p>
+
+    {% if dir.found %}
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Status</th>
+          <th>Size (bytes)</th>
+          <th>Redirect</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in dir.found %}
+        <tr>
+          <td class="port" style="color:#58a6ff;">{{ r.path }}</td>
+          <td style="color:{% if r.status_code == 200 %}#3fb950{% elif r.status_code in [301,302] %}#e3b341{% elif r.status_code == 403 %}#f85149{% else %}#8b949e{% endif %}; font-weight:600;">{{ r.status_code }}</td>
+          <td style="color:#8b949e;">{{ r.size }}</td>
+          <td style="font-family:monospace; font-size:.8rem; color:#8b949e;">{{ r.redirect_to or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="no-data">No interesting paths found.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <!-- Nmap Results -->
   {% if nmap %}
   <section>
