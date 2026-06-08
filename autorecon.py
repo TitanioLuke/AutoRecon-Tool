@@ -6,6 +6,7 @@ from rich.table import Table
 
 from core.target import validate_target
 from modules.nmap_scan import run_nmap_scan
+from modules.passive_recon import run_passive_recon
 from modules.report_generator import generate_report
 
 console = Console()
@@ -112,6 +113,43 @@ def main():
     else:
         console.print("[green]Browser auto-open: Enabled[/green]")
 
+    # --- Passive recon ---
+    passive_result = None
+    run_passive = not args.active_only
+
+    if run_passive:
+        console.print("\n[bold green]Running passive reconnaissance...[/bold green]")
+        try:
+            passive_result = run_passive_recon(target_info)
+
+            if passive_result.dns:
+                dns = passive_result.dns
+                if dns.a:
+                    console.print(f"  A records:  {', '.join(dns.a)}")
+                if dns.ptr:
+                    console.print(f"  PTR:        {dns.ptr}")
+                if dns.mx:
+                    console.print(f"  MX records: {', '.join(dns.mx)}")
+                if dns.ns:
+                    console.print(f"  NS records: {', '.join(dns.ns)}")
+
+            if passive_result.whois_info:
+                w = passive_result.whois_info
+                if w.registrar:
+                    console.print(f"  Registrar:  {w.registrar}")
+                if w.creation_date:
+                    console.print(f"  Created:    {w.creation_date}")
+                if w.expiration_date:
+                    console.print(f"  Expires:    {w.expiration_date}")
+                if w.org:
+                    console.print(f"  Org:        {w.org}")
+
+            if passive_result.subdomains:
+                console.print(f"  Subdomains: {', '.join(passive_result.subdomains)}")
+
+        except Exception as e:
+            console.print(f"[yellow]Passive recon warning:[/yellow] {e}")
+
     # --- Nmap scan ---
     run_active = not args.passive_only and target_info.active_scan_allowed
 
@@ -173,6 +211,7 @@ def main():
         report_path = generate_report(
             target_info,
             nmap_result=nmap_result,
+            passive_result=passive_result,
             output_dir=args.output,
             open_browser=not args.no_browser,
         )

@@ -195,6 +195,107 @@
     {% endif %}
   </section>
 
+  <!-- Passive Recon -->
+  {% if passive %}
+  <section>
+    <h2>Passive Reconnaissance</h2>
+
+    {% if passive.dns %}
+    <div style="margin-bottom:1.2rem;">
+      <p style="color:#8b949e; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.6rem;">DNS Records</p>
+      <div class="info-grid">
+        {% if passive.dns.a %}
+        <div class="info-card">
+          <div class="label">A Records</div>
+          <div class="value" style="font-family:monospace; font-size:.9rem;">{{ passive.dns.a | join('<br>') }}</div>
+        </div>
+        {% endif %}
+        {% if passive.dns.ptr %}
+        <div class="info-card">
+          <div class="label">PTR (Reverse DNS)</div>
+          <div class="value" style="font-family:monospace; font-size:.9rem;">{{ passive.dns.ptr }}</div>
+        </div>
+        {% endif %}
+        {% if passive.dns.mx %}
+        <div class="info-card">
+          <div class="label">MX Records</div>
+          <div class="value" style="font-family:monospace; font-size:.9rem;">{{ passive.dns.mx | join('<br>') }}</div>
+        </div>
+        {% endif %}
+        {% if passive.dns.ns %}
+        <div class="info-card">
+          <div class="label">NS Records</div>
+          <div class="value" style="font-family:monospace; font-size:.9rem;">{{ passive.dns.ns | join('<br>') }}</div>
+        </div>
+        {% endif %}
+        {% if passive.dns.txt %}
+        <div class="info-card" style="grid-column: span 2;">
+          <div class="label">TXT Records</div>
+          <div class="value" style="font-family:monospace; font-size:.8rem; word-break:break-all;">{{ passive.dns.txt | join('<br>') }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if passive.whois_info %}
+    <div style="margin-bottom:1.2rem;">
+      <p style="color:#8b949e; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.6rem;">WHOIS</p>
+      <div class="info-grid">
+        {% if passive.whois_info.registrar %}
+        <div class="info-card">
+          <div class="label">Registrar</div>
+          <div class="value">{{ passive.whois_info.registrar }}</div>
+        </div>
+        {% endif %}
+        {% if passive.whois_info.org %}
+        <div class="info-card">
+          <div class="label">Organisation</div>
+          <div class="value">{{ passive.whois_info.org }}</div>
+        </div>
+        {% endif %}
+        {% if passive.whois_info.country %}
+        <div class="info-card">
+          <div class="label">Country</div>
+          <div class="value">{{ passive.whois_info.country }}</div>
+        </div>
+        {% endif %}
+        {% if passive.whois_info.creation_date %}
+        <div class="info-card">
+          <div class="label">Created</div>
+          <div class="value">{{ passive.whois_info.creation_date }}</div>
+        </div>
+        {% endif %}
+        {% if passive.whois_info.expiration_date %}
+        <div class="info-card">
+          <div class="label">Expires</div>
+          <div class="value">{{ passive.whois_info.expiration_date }}</div>
+        </div>
+        {% endif %}
+        {% if passive.whois_info.name_servers %}
+        <div class="info-card">
+          <div class="label">Name Servers</div>
+          <div class="value" style="font-family:monospace; font-size:.9rem;">{{ passive.whois_info.name_servers | join('<br>') }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if passive.subdomains %}
+    <div>
+      <p style="color:#8b949e; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.6rem;">Subdomains Found</p>
+      <div style="display:flex; flex-wrap:wrap; gap:.4rem;">
+        {% for sub in passive.subdomains %}
+        <span style="background:#1f6feb33; color:#58a6ff; border:1px solid #1f6feb; border-radius:6px; padding:2px 10px; font-family:monospace; font-size:.85rem;">{{ sub }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </section>
+  {% endif %}
+
   <!-- Nmap Results -->
   {% if nmap %}
   <section>
