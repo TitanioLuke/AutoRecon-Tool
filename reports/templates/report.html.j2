@@ -17,13 +17,39 @@
     header {
       background: #161b22;
       border-bottom: 2px solid #30363d;
-      padding: 1.2rem 2rem;
+      padding: 1rem 2rem;
       display: flex;
       align-items: center;
       gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
-    header h1 { font-size: 1.4rem; color: #58a6ff; }
-    header span { color: #8b949e; font-size: 0.9rem; }
+    header h1 { font-size: 1.3rem; color: #58a6ff; white-space: nowrap; }
+    header span { color: #8b949e; font-size: 0.85rem; }
+
+    nav {
+      background: #0d1117;
+      border-bottom: 1px solid #21262d;
+      padding: .5rem 2rem;
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 56px;
+      z-index: 99;
+    }
+    nav a {
+      color: #8b949e;
+      text-decoration: none;
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding: .2rem .5rem;
+      border-radius: 4px;
+      transition: color .15s, background .15s;
+    }
+    nav a:hover { color: #e6edf3; background: #21262d; }
 
     .badge {
       display: inline-block;
@@ -132,14 +158,25 @@
 
 <header>
   <h1>AutoRecon SEGRED</h1>
-  <span>Reconnaissance Report</span>
-  <span style="margin-left:auto; color:#8b949e;">Generated: {{ generated_at }}</span>
+  <span style="color:#30363d;">|</span>
+  <span>{{ target.hostname }}</span>
+  <span style="margin-left:auto; color:#8b949e; font-size:.8rem;">{{ generated_at }}</span>
 </header>
+
+<nav>
+  <a href="#target">Target</a>
+  {% if risk %}<a href="#risk">Risk</a>{% endif %}
+  {% if passive %}<a href="#passive">Passive Recon</a>{% endif %}
+  {% if web %}<a href="#web">Web Detection</a>{% endif %}
+  {% if dir %}<a href="#dir">Dir Enum</a>{% endif %}
+  {% if cve %}<a href="#cve">CVEs</a>{% endif %}
+  {% if nmap %}<a href="#nmap">Nmap</a>{% endif %}
+</nav>
 
 <main>
 
   <!-- Target Summary -->
-  <section>
+  <section id="target">
     <h2>Target</h2>
     <div class="info-grid">
       <div class="info-card">
@@ -198,7 +235,7 @@
   <!-- Risk Score -->
   {% if risk %}
   {% set risk_color = {"CRITICAL": "#f85149", "HIGH": "#e3b341", "MEDIUM": "#58a6ff", "LOW": "#3fb950"}[risk.level] %}
-  <section>
+  <section id="risk">
     <h2>Risk Assessment</h2>
     <div style="display:flex; align-items:center; gap:2rem; flex-wrap:wrap;">
       <div style="text-align:center;">
@@ -239,7 +276,7 @@
 
   <!-- Passive Recon -->
   {% if passive %}
-  <section>
+  <section id="passive">
     <h2>Passive Reconnaissance</h2>
 
     {% if passive.dns %}
@@ -340,7 +377,7 @@
 
   <!-- Web Detection -->
   {% if web %}
-  <section>
+  <section id="web">
     <h2>Web Detection</h2>
     <div class="info-grid" style="margin-bottom:1rem;">
       <div class="info-card">
@@ -397,7 +434,7 @@
 
   <!-- Directory Enumeration -->
   {% if dir %}
-  <section>
+  <section id="dir">
     <h2>Directory Enumeration</h2>
     <p style="color:#8b949e; font-size:.85rem; margin-bottom:.8rem;">
       Checked <strong style="color:#e6edf3;">{{ dir.checked }}</strong> paths on
@@ -434,7 +471,7 @@
 
   <!-- CVE Lookup -->
   {% if cve %}
-  <section>
+  <section id="cve">
     <h2>CVE Lookup</h2>
     <p style="color:#8b949e; font-size:.85rem; margin-bottom:1rem;">
       Checked <strong style="color:#e6edf3;">{{ cve.services_checked }}</strong> service(s) —
@@ -478,7 +515,7 @@
 
   <!-- Nmap Results -->
   {% if nmap %}
-  <section>
+  <section id="nmap">
     <h2>Nmap Scan</h2>
 
     <div class="info-grid" style="margin-bottom:1rem;">

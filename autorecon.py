@@ -4,6 +4,8 @@ import sys
 from rich.console import Console
 from rich.table import Table
 
+from core.config import config
+from core.logger import logger
 from core.target import validate_target
 from modules.cve_lookup import run_cve_lookup
 from modules.dir_enum import run_dir_enum
@@ -29,7 +31,7 @@ def main():
 
     parser.add_argument(
         "--output",
-        default="reports/output",
+        default=config.output_dir,
         help="Output directory for generated reports"
     )
 
@@ -80,7 +82,18 @@ def main():
     except ValueError:
         console.print(f"[bold red]Invalid target:[/bold red] {args.target}")
         console.print("[red]Please provide a valid IP address, domain or URL.[/red]")
+        logger.error("Invalid target provided: %s", args.target)
         sys.exit(1)
+
+    # Enforce config security gates
+    if target_info.is_private and not config.allow_private_targets:
+        console.print("[bold red]Error:[/bold red] Private targets are disabled (ALLOW_PRIVATE_TARGETS=false).")
+        sys.exit(1)
+    if target_info.is_public and not config.allow_public_targets and not args.passive_only:
+        console.print("[yellow]Warning:[/yellow] Active scanning of public targets is disabled by config.")
+        console.print("[yellow]Switching to passive-only mode.[/yellow]")
+        logger.warning("Public target — forcing passive-only (ALLOW_PUBLIC_TARGETS=false)")
+        args.passive_only = True
 
     console.print("[bold green]AutoRecon SEGRED started[/bold green]")
     console.print(f"Target: [bold cyan]{args.target}[/bold cyan]")

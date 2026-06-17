@@ -4,11 +4,13 @@ from typing import Optional
 import requests
 from pydantic import BaseModel
 
+from core.config import config
 from modules.nmap_scan import NmapResult
 
 NVD_API_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 RESULTS_PER_SERVICE = 5
-REQUEST_DELAY = 0.7   # NVD allows ~5 req/30s without API key
+# With API key: 50 req/30s; without: 5 req/30s
+REQUEST_DELAY = 0.2 if config.nvd_api_key else 0.7
 TIMEOUT = 15
 
 
@@ -38,9 +40,13 @@ class CVELookupResult(BaseModel):
 
 def _query_nvd(keyword: str) -> list[dict]:
     try:
+        headers = {}
+        if config.nvd_api_key:
+            headers["apiKey"] = config.nvd_api_key
         resp = requests.get(
             NVD_API_URL,
             params={"keywordSearch": keyword, "resultsPerPage": RESULTS_PER_SERVICE},
+            headers=headers,
             timeout=TIMEOUT,
         )
         if resp.status_code == 200:
